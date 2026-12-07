@@ -6,7 +6,7 @@ Instructions for AI coding agents that work in this repository. For features, se
 
 A HACS custom integration for Home Assistant. It reads and controls Alfen Eve NG9xx EV chargers over Modbus TCP.
 
-- Integration: `custom_components/alfen_modbus/`. `AlfenModbusHub` in `__init__.py` does all Modbus I/O. The platforms (`sensor`, `binary_sensor`, `number`, `select`, `switch`) only read `hub.data`.
+- Integration: `custom_components/alfen_modbus/`. `AlfenModbusHub` in `__init__.py` does all Modbus I/O. The platforms (`sensor`, `binary_sensor`, `number`, `select`, `switch`) read `hub.data` and write through the hub. No platform opens its own Modbus connection.
 - Register tables and lookup maps: `const.py`.
 - Simulator and tests: `simulator/`.
 - EVCC guide: `docs/evcc.md`.
@@ -22,7 +22,7 @@ uv tool run ruff@0.17.1 check .
 ```
 
 - `test_sensor_classes.py` needs the `homeassistant` package installed. `test_hub_polling.py` needs only pymodbus, voluptuous and python-dateutil.
-- `simulator.py` does not work with pymodbus 3.12 or newer. `simulator/requirements.txt` pins it to `<3.12` on purpose. To test the hub with a newer pymodbus, run the simulator in a second venv and set `ALFEN_SIM_PYTHON` to that interpreter. CI does this.
+- `simulator.py` fails at startup on newer pymodbus (seen on 3.15). `simulator/requirements.txt` pins it to `<3.12` on purpose. To test the hub with a newer pymodbus, run the simulator in a second venv and set `ALFEN_SIM_PYTHON` to that interpreter. CI does this.
 - CI (`.github/workflows/main.yml`) runs both tests for the minimum Home Assistant and a recent one, each with the pymodbus version that Home Assistant core pins. It also runs hassfest and the HACS action. `lint.yml` runs ruff.
 - `test_real_alfen.py` and `measure_live_rate.py` read a real charger. They take the host from `simulator/local_config.py`. That file is gitignored and holds a real IP: never commit it and never copy its values.
 - `address_test.py` and `debug_*.py` are debug scripts, not tests.
@@ -40,7 +40,7 @@ Home Assistant core pins one exact pymodbus version. A custom integration that r
 
 - Unique IDs are `<hub name>_<key>`. The keys are the `hub.data` keys in `const.py` and `__init__.py`. If you rename a key, users lose the entity and its history.
 - The misspelled `apparant` in the apparent power and energy keys is intentional. Those are the original unique IDs, restored in v1.2.0.
-- Entity names come from `translation_key`. Add each new key to `strings.json` and to all files in `translations/`. `test_sensor_classes.py` fails when a name is missing.
+- Entity names come from `translation_key`. Add each new key to `strings.json` and to all files in `translations/`. `test_sensor_classes.py` fails when a key has no name in `strings.json`; it does not check `translations/`.
 - Changing a unit or a state class changes long-term statistics for users. Treat it as a breaking change and list it in the changelog.
 
 ## Behaviour that looks wrong but is intended
